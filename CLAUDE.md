@@ -1,5 +1,10 @@
 # bankstatementauto メモ
 
+## 定型作業: 総勘定元帳の預金行に銀行明細を貼り付ける（AA・AB）
+
+- ルールは `docs/bank-matching-rules.md`（2026-11-30 更新の最新版）に従う。旧ルールは `docs/archive/` にある過去データで、使わない。
+- AB 列の書き方は `pN rowM 番号`。同じ取引No の他の行へのコピー（手順2）は Apps Script で行うので、Claude はしない。
+
 ## 定型作業: 総勘定元帳の列AJ（FA QB ref#）を別スプレッドシートから貼り付ける
 
 ### 依頼の形
