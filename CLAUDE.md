@@ -43,6 +43,8 @@
 
 ## 定型作業: 未払金の列AA・AB（銀行／銀行該当ページ）を別スプレッドシートから貼り付ける
 
+- 共有用のルールと指示テンプレートは `docs/mibarai-matching-rules.md`。ルールを変えたらそちらも更新する。
+
 ### 依頼の形（2026-11-04 実施）
 - 貼り付け先（１）: ID `1XrXnfhYLnO8Iud6w2gGnXxovLs6PE_g59_k-c4dpKTY`、タブ「総勘定元帳」（sheetId 0）。先頭タブは「memo」なので、`get_values` の範囲には必ずタブ名を付ける。
 - 貼り付け元（２）: ID `1rwNt4dlIXb8n95Yrji4yibCDn9fQdSs18kV_jlkmRec`、タブ「総勘定元帳」（sheetId 0）。毎回URLが渡されるのでID・gidを確認する。（上の列AJの作業では、このIDが貼り付け先だった。役割が逆なので注意）
