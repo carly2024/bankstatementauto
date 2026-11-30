@@ -83,6 +83,7 @@
 
 ## 定型作業: EV関連勘定（未着品・EV棚卸資産・EV完成品・EV工事原価）の海外支払分に銀行明細を貼る（AA・AB）
 
+- 共有用のルールと指示テンプレートは `docs/ev-overseas-matching-rules.md`。ルールを変えたらそちらも更新する。
 - 支払情報の元は「2025～ 海外仕入資材（発注→原価振替）」（ID `1vTuZOckzrw_KNyJlzxDXnLTFDpiOjLNbE0mZ-8okOlE`）の EV タブ（「EV（Body）final」「EV（トランス） final」「USGAAP_EV（キャビネット）final 」）。PI 番号の行の下に支払ごとの行があり、bank attachment 列（AI）のセルに明細 PDF のリンクと「通番, page.N」がある。
 - 摘要の PI 番号で探し、元帳の取引日以前の支払いを書く。2 件（頭金・残金）なら AA・AB とも改行で 2 件。振替の仕訳も対象。国内仕入は対象外。AA が「N/A」でも、PI で支払いが特定できる行は上書きしてよい（2026-11-30 ユーザー指示。「N/A次月支払分」は対象外）。
 - AB の row は PDF の EB 番号の位置から数え直す（日付のない行も 1 行。`tools/pdf_rows.py` は日付の行だけ数えるのでずれることがある）。
