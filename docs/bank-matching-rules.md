@@ -47,7 +47,7 @@ docs/bank-matching-rules.md のルールで、GLに銀行明細を貼り付け�
 - シート: 指定された総勘定元帳のシート（列: A=取引No, B=取引日, C=勘定科目, D=補助科目, I=相手勘定科目, J=相手補助科目, O=摘要, P=借方金額, Q=貸方金額, AA=銀行, AB=銀行該当ページ）。
 - 対象行: B 列（取引日）が指定月、かつ C 列（勘定科目）に「預金」を含む行。
 - スキップ: AA 列または AB 列にすでに値がある行（上書きしない）、金額が 0 の行。
-- フォルダ: 銀行フォルダ一覧（A=銀行名, B=フォルダ名, C=フォルダリンク, D=備考）の口座別フォルダ。D 列に「口座別フォルダではない」等の備考がある行は使わない。
+- フォルダ: 銀行フォルダ一覧（A=銀行名, B=フォルダ名, C=フォルダリンク, D=備考）の口座別フォルダ。D 列に「口座別フォルダではない」等の備考がある行は使わない。ただし Maybank（補助科目「Maybank IDR」「Maybank JPY …」）は 10 章のフォルダを使う。
 
 ## 2. 口座とフォルダの対応付け
 
@@ -126,3 +126,17 @@ docs/bank-matching-rules.md のルールで、GLに銀行明細を貼り付け�
 - 三井住友は前の明細との残高の差で取引金額を確かめられる。
 - `read_file_content` で本文が空になる PDF は、`download_file_content` で取得して `tools/extract_pdf_items.py`・`tools/pdf_rows.py` で行を取り出す（旧ルールの技術メモを参照）。
 - 元帳にフィルタがかかっていることがある。PASTE_VALUES は非表示行を飛ばしてずれるので、`update_values` で明示的なセル範囲に書く。
+
+## 10. Maybank（インドネシア、IDR・JPY 口座）（2026-12-01 追加）
+
+銀行フォルダ一覧では Maybank のフォルダに「口座別フォルダではない」とあるが、Maybank の行も対象にする。指示で「全口座」「預金すべて」とあれば含める。
+
+- フォルダ: 「Maybank Bank Statements インドネシア Indonesia …」（`https://drive.google.com/drive/folders/12lYN0hOsTx7ZnBRXjPCcdlv-bbYYGfGb`）の中の、該当年→該当月のフォルダ。
+- 明細: 月ごとに「Bank Statement - IDR_YYYY_M_1~M_末日.PDF」「Bank Statement - JPY_…PDF」「Bank Statement - USD_…（Password …）」がある。補助科目「Maybank IDR」は IDR、「Maybank JPY 2-106-000-010」は JPY の明細を使う。USD は元帳に行があるときだけ使う。
+  - 同じ月のフォルダにある「Proof of Book Transfer.pdf」などの送金証明は使わない（明細を優先）。
+- 照合: 元帳の金額は円換算なので、IDR 口座は摘要に書かれたルピア額（例「Rp1,325,745」）と明細の DEBIT・KREDIT 欄で照合する。JPY 口座は円の金額で照合する。日付は明細の TGL.（日/月）。
+  - 手数料（Bank Fee Rp2,500 など）は同額が並ぶので「同額・上から」で割り当てる。
+  - 明細 1 件が元帳の複数行の合計のとき（例: 社会保険・民間保険と送金手数料をまとめた 1 件の送金）は「取引No合計」として、その全部の行に同じ AB を書く。
+  - 為替差損益の行は明細に対応がないので書かない。
+- AB: 通番がないので `pN rowM`。row は表（TGL. / KODE / KETERANGAN …）の最初の取引を row1 として上から数える。摘要が複数行に折り返していても 1 取引で 1 行（2026年9月の JPY 07/09 の入金は 3 段だが row2）。
+- 例（2026年9月）: IDR は 1 ページ 18 行、JPY は 1 ページ 3 行。詳細は `docs/作業記録/2026-12-01_預金9月_総勘定元帳Sep2026コピー.md`。
