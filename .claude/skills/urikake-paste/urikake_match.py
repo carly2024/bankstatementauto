@@ -16,12 +16,17 @@
   req*.json  : update_spreadsheet にそのまま渡せる updateCells の配列（約40行ずつ）
 列の位置は見出し行から探す（列が挿入されてもずれない）。
 """
-import json, sys, collections, os
+import json, sys, collections, os, difflib
 import numpy as np
 
 def num(s):
     try: return int(float(str(s).replace(',', '')))
     except Exception: return 0
+
+def common(a, b):
+    """2つの摘要の最長共通部分文字列の長さ（空白除く）。"""
+    a = a.replace(' ', '').replace('\u3000', ''); b = b.replace(' ', '').replace('\u3000', '')
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
 
 def main():
     led_p, aa_p, out = sys.argv[1:4]
@@ -46,6 +51,9 @@ def main():
         (dep if bank else sales)[k] = (dr, cr, rows)
     # 入金は AA が入力済みの取引、売上は AA・AB が空欄の行がある取引だけ
     dep = {k: v for k, v in dep.items() if v[2][0][2][0].startswith('http')}
+    # すでに売上側へ写した入金（同じリンク＋ページ行が売上側の行に入っている）は対象外
+    done = {(a[0], a[1]) for v in sales.values() for _, _, a in v[2] if a[0].startswith('http')}
+    dep = {k: v for k, v in dep.items() if (v[2][0][2][0], v[2][0][2][1]) not in done}
     S = [(k, v[0] - v[1]) for k, v in sales.items()
          if v[0] - v[1] > 0 and all(a[0] == '' and a[1] == '' for _, _, a in v[2])]
     D = [(k, v[1] - v[0]) for k, v in dep.items()]
@@ -70,6 +78,9 @@ def main():
             if dp[j - 1, cc] >= 1: continue
             sel.append(items[j - 1][0]); cc -= items[j - 1][1]
         if cc == 0 and len(sel) <= maxn:
+            dn = dep[k][2][0][1][cMemo]
+            if min(common(dn, sales[q][2][0][1][cMemo]) for q in sel) < 3:
+                fin['合算は1通りだが名前が無関係(要確認)'] += 1; notes.append((k, c, '要確認:名前が無関係な組み合わせ ' + ','.join(sel))); continue
             assign[k] = sel; used.update(sel); fin['合算で一意'] += 1
         else: fin[f'件数超過(>{maxn})'] += 1; notes.append((k, c, '件数超過'))
     plan = {}
