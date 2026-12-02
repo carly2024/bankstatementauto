@@ -15,6 +15,8 @@
 ルール（ユーザー確認済み）:
  1. 取引日（列B）が毎月1日の売掛金の取引（売上側）で、今月の入金と対応づけられなかったものは、無条件で対象
     （承認なしで書く。かつかい以外のディーラー売上なども含む。前月の請求で、入金は翌月以降になるため）。
+ 1a. 列C=売掛金で、列D（補助科目）が「テンフィールズファーム」の取引は、無条件で対象（承認なしで書く。300万円超でも書く）。
+     取引先を増やすときは AUTO_SUBS に足す。
  1b. 取引日（列B）が月末で、摘要に「ストアーズ」または「Paypay」（大文字小文字不問）を含む売掛金の取引も、
     無条件で対象（承認なしで書く。ユーザー指示 2026-12-02）。300万円超でも書く（月末計上の月次まとめ売上のため）。
  1c. 売上の摘要の請求書番号（5桁。10桁につながった「2166321913」も2つに分ける）も店舗コード（A559 など）も、
@@ -47,6 +49,9 @@ def com(a, b):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
 
 
+AUTO_SUBS = ['テンフィールズファーム']   # 列C=売掛金で列D（補助科目）がこれを含む取引は、入金と対応づけず N/A（ユーザー指示 2026-12-02）
+
+
 def inv_nums(s):
     out = set()
     for t in re.findall(r'\d{5,}', s):
@@ -72,6 +77,7 @@ def main():
     h = d[0]; col = {n.replace('\n', ''): i for i, n in enumerate(h)}
     cNo, cDay, cAcc, cOpp, cMemo, cDr, cCr = (col['取引No'], col['取引日'], col['勘定科目'], col['相手勘定科目'],
                                               col['摘要'], col['借方金額'], col['貸方金額'])
+    cSub = col['補助科目']
     assert x[0][0] == '銀行', ('AA の見出しが違う', x[0])
     G = collections.OrderedDict()
     for i in range(1, len(d)):
@@ -95,6 +101,8 @@ def main():
     auto, review, held, big = [], [], 0, []
     for k, (dr, cr, rows) in S.items():
         r0 = rows[0][1]; memo = r0[cMemo]
+        if any(r[cAcc] == '売掛金' and any(n in r[cSub] for n in AUTO_SUBS) for _, r, _ in rows):
+            auto.append(k); continue   # 補助科目が固定の取引先（テンフィールズファーム）。300万円超でも書く
         if r0[cDay].endswith('/1'):   # 月初1日付の売掛金で今月消し込めないもの（かつかい以外も。2026-12-02 ユーザー指示）
             auto.append(k); continue
         if is_month_end(r0[cDay]) and re.search('ストアーズ|paypay|ＰＡＹＰＡＹ', memo, re.I):
