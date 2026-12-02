@@ -51,7 +51,7 @@ description: 総勘定元帳の売掛金の行に、同じシートの入金側�
    python3 -I .claude/skills/urikake-paste/na_candidates.py <A:QのJSON> <書き込み後のAA:ABのJSON> <出力先> 3000000
    ```
    `na_rows_auto.json`（承認なしで書く行）、`na_rows_review.json` と `na_review.csv`（承認を得てから書く行と一覧）、`report.txt`（件数、書かない大きい取引）ができる。
-2. **`na_rows_auto.json`（毎月1日で摘要に「かつかい」を含む売掛金の取引）は、承認なしで** AA に `N/A来月以降の入金` を書く（AB は空欄）。
+2. **`na_rows_auto.json`（毎月1日で摘要に「かつかい」を含む売掛金の取引、および取引日が月末で摘要に「ストアーズ」「Paypay」を含む売掛金の取引）は、承認なしで** AA に `N/A来月以降の入金` を書く（AB は空欄）。
 3. **`na_rows_review.json`（それ以外の、名前が合わない売上）は、`na_review.csv` の件数・内訳・一覧をユーザーに見せ、承認を得てから**書く。
 4. 書き込み後に AA・AB を全行読み直し、書いた行以外が変わっていないこと、書いた行がすべて期待どおりであることを確認する。
 - ルール:

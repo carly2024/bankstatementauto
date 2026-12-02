@@ -14,6 +14,8 @@
 
 ルール（ユーザー確認済み）:
  1. 毎月1日で、摘要に「かつかい」を含む売掛金の取引（売上側）は、無条件で対象（承認なしで書く）。
+ 1b. 取引日（列B）が月末で、摘要に「ストアーズ」または「Paypay」（大文字小文字不問）を含む売掛金の取引も、
+    無条件で対象（承認なしで書く。ユーザー指示 2026-12-02）。300万円超でも書く（月末計上の月次まとめ売上のため）。
  2. それ以外の売上側の取引（預金を含まない売掛金の取引No.）は、未対応の入金の摘要と
     3文字以上の共通部分（数字・記号・汎用語を除く）がなければ候補。共通部分があるものは書かない。
     候補は一覧を見せて、ユーザーの承認を得てから書く。
@@ -39,6 +41,12 @@ def clean(s):
 
 def com(a, b):
     return difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b)).size
+
+
+def is_month_end(day):
+    import calendar
+    m = re.match(r'(\d+)/(\d+)/(\d+)', day)
+    return bool(m) and int(m.group(3)) == calendar.monthrange(int(m.group(1)), int(m.group(2)))[1]
 
 
 def main():
@@ -72,12 +80,19 @@ def main():
         r0 = rows[0][1]; memo = r0[cMemo]
         if r0[cDay].endswith('/1') and 'かつかい' in memo:
             auto.append(k); continue
+        if is_month_end(r0[cDay]) and re.search('ストアーズ|paypay|ＰＡＹＰＡＹ', memo, re.I):
+            auto.append(k); continue
         if dr - cr > cap:
             big.append((k, dr - cr, memo)); continue
         sm = clean(memo)
         if any(com(m, sm) >= 3 for m in dm): held += 1; continue
         review.append(k)
-    rows_of = lambda ks: sorted(i for k in ks for i, _, a in S[k][2] if a[0] == '' and a[1] == '')
+    # 取引No.の全行（相手が「諸口」の仮受消費税の行など、売掛金を含まない行も）のうち AA・AB が空欄の行
+    ALL = collections.defaultdict(list)
+    for i in range(1, len(d)):
+        a = (x[i] if i < len(x) else []) + ['', '']
+        if d[i]: ALL[d[i][cNo]].append((i + 1, a))
+    rows_of = lambda ks: sorted(i for k in ks for i, a in ALL[k] if a[0] == '' and a[1] == '')
     json.dump(rows_of(auto), open(f'{out}/na_rows_auto.json', 'w'))
     json.dump(rows_of(review), open(f'{out}/na_rows_review.json', 'w'))
     import csv
@@ -86,7 +101,7 @@ def main():
     for k in review: w.writerow([k, S[k][0] - S[k][1], S[k][2][0][1][cMemo].replace('\n', ' '), len(S[k][2])])
     with open(f'{out}/report.txt', 'w') as f:
         f.write(f'未対応の入金 {len(D)}件 / 空欄の売上 {len(S)}取引\n')
-        f.write(f'承認なしで書く（かつかい1日分）: {len(auto)}取引 {len(rows_of(auto))}行\n')
+        f.write(f'承認なしで書く（かつかい1日分／月末のストアーズ・Paypay）: {len(auto)}取引 {len(rows_of(auto))}行\n')
         f.write(f'承認を得てから書く（名前が合わない）: {len(review)}取引 {len(rows_of(review))}行\n')
         f.write(f'名前が合うので書かない {held}、金額が{cap}円超で書かない {len(big)}\n')
         for k, v, m in big: f.write(f'  大きい取引 {k}\t{v}\t{m[:50]}\n')
