@@ -24,14 +24,21 @@ done = {(a[0], a[1]) for v in sales.values() for _, _, a in v[2] if a[0].startsw
 dep = {k: v for k, v in dep.items() if v[2][0][2][0].startswith('http') and (v[2][0][2][0], v[2][0][2][1]) not in done}
 sales = {k: v for k, v in sales.items() if v[0] - v[1] > 0 and all(a == ['', ''] for _, _, a in v[2])}
 memo = lambda v: g(v[2][0][1], 14)
-nums = lambda s: set(re.findall(r'(?<!\d)\d{5}(?!\d)', s))
+def nums(s):
+    out = set()
+    for t in re.findall(r'\d{5,}', s):
+        if len(t) % 5 == 0: out |= {t[i:i + 5] for i in range(0, len(t), 5)}   # 「2166321913」＝21663 と 21913
+    return out
+code = lambda s: set(re.findall(r'[A-Z]\d{3}', s))
 sn = {k: nums(memo(v)) for k, v in sales.items()}
 amt_of = lambda s: sales[s][0] - sales[s][1]
 res, none = [], []
 for k, v in dep.items():
     amt = v[1] - v[0]; dn = nums(memo(v))
-    if not dn: none.append((k, amt, '番号なし')); continue
     cand = [s for s in sales if sn[s] & dn]
+    if not dn:   # 入金に番号がない（リーグ代など）→ 同じ店舗コードの売上で合計が一致する組を探す
+        cs = code(memo(v)); cand = [s for s in sales if cs and code(memo(sales[s])) & cs]
+        if not cand: none.append((k, amt, '番号なし')); continue
     if cand and sum(map(amt_of, cand)) == amt: res.append((k, amt, cand, '全候補の合計一致')); continue
     found = [c for n in range(1, len(cand) + 1) for c in itertools.combinations(cand, n) if len(cand) <= 16 and sum(map(amt_of, c)) == amt]
     if len(found) == 1: res.append((k, amt, list(found[0]), '部分集合で一意'))
